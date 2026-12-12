@@ -49,6 +49,7 @@ tbody tr:nth-child(even){background:color-mix(in srgb,var(--ac) 7%,transparent)}
 <button data-t="stok" class="on">Stok per barang</button>
 <button data-t="masuk">Barang masuk</button>
 <button data-t="jual">Penjualan &amp; customer</button>
+<button data-t="top">Produk terlaris</button>
 </div>
 
 <section id="stok">
@@ -57,14 +58,17 @@ tbody tr:nth-child(even){background:color-mix(in srgb,var(--ac) 7%,transparent)}
 </section>
 
 <section id="masuk" class="hide">
-<div class="bar"><input id="qm" type="search" placeholder="Cari barang masuk"></div>
+<div class="bar"><input id="qm" type="search" placeholder="Cari barang masuk"><select id="fm"></select></div>
 <div class="box"><table><thead><tr><th>Tanggal</th><th>Jam</th><th>PIC</th><th>Article Barang</th><th class="n">Qty</th></tr></thead><tbody id="tm"></tbody></table></div>
 </section>
 
 <section id="jual" class="hide">
-<div class="bar"><input id="qj" type="search" placeholder="Cari customer, no HP, barang, atau no receipt"></div>
-<div class="box"><table><thead><tr><th>Tanggal</th><th>Customer</th><th>No HP / WA</th><th>Article Barang</th><th class="n">Qty</th><th>Pembayaran</th><th>No Receipt</th><th class="n">Nilai (Rp)</th></tr></thead><tbody id="tj"></tbody></table></div>
+<div class="bar"><input id="qj" type="search" placeholder="Cari customer, no HP, barang, atau no receipt"><select id="fd"></select><select id="fp"></select><select id="so"><option value="new">Terbaru dulu</option><option value="old">Terlama dulu</option><option value="val">Nilai terbesar</option></select></div>
+<div class="box"><table><thead><tr><th>Tanggal</th><th>Customer</th><th>No HP / WA</th><th>Barang yang dibeli</th><th class="n">Total Qty</th><th>Pembayaran</th><th>No Receipt</th><th class="n">Nilai (Rp)</th></tr></thead><tbody id="tj"></tbody></table></div>
 <p class="note" id="jn"></p>
+</section>
+<section id="top" class="hide">
+<div class="box"><table><thead><tr><th class="n">No</th><th>Article Barang</th><th class="n">Qty terjual</th><th class="n">Jumlah transaksi</th><th class="n">Stok</th><th>Perbandingan</th></tr></thead><tbody id="tt"></tbody></table></div>
 </section>
 <p class="note">Data dibaca langsung dari Google Sheets "Form Responses 1" dan diperbarui otomatis tiap 1 menit.</p>
 </main>
@@ -73,56 +77,72 @@ var SHEET_ID="1W64J-oPS1AyVbpwUAK1jfQErmKP63m5_CsOw9A8KD2I",SHEET_NAME="Form Res
 var TGL="09/12/2026",PIC="Romy";
 var MASUK=("11:24|10652432 OVEN TOASTER 12L WHITE|10;11:25|10606486 OVEN TOASTER 12L BLACK|10;11:26|10690441 SPIN MOP SS WRINGER W/ WATER OUTLET|20;11:27|10603482 STORAGE BOX 50L BLACK W/ WHEELS BLACK|24;11:29|10682401 BULB LED LUMI 11W WHITE GEN2 PAC 5|16;11:30|10682399 BULB LED LUMI 9W WHITE GEN2 PAC 5|16;11:31|10682397 BULB LED LUMI 7W WHITE GEN2 PAC 5|16;11:31|10669280 PRO FOLDING TENT 2X2M RED|1;11:32|262887 MOLDING TABLE WHT 76X50CM ADJUSTABLE|1;11:33|10717936 STORAGE BOX W/CLIPS MIRA 52L GREEN|16;11:33|10717935 STORAGE BOX W/CLIPS MIRA 52L BLUE|16;11:34|10494613 BULB LED LUMI 12W KRISBOW YELLOW PAC 6|8;11:34|10506700 BULB LED  LUMI 11W YELLOW PAC 5|12;11:35|10498308 BULB LED  LUMI 5W YELLOW PAC 5|14;11:36|290984 FOLDING CHAIR OLYMPIC WHT|1;11:37|270120 FOLDING CHAIR KRISBOW WHT|1;11:38|10672827 STORAGE 5 SHELF NORDEN 90X40X180CM GREY|10;11:38|10690250 TOWER AIR COOLER KRIS 4L|3;11:39|10694191 EVAPORATIVE AIR COOLER KRIS 10L 1200CMH|3;11:40|10616506 SHOPPING BAG AZKO L|25;11:40|10616505 SHOPPING BAG AZKO M|25;11:41|10687760 SHOPPING BAG AZKO LITE CARRY|50;11:42|10561842 MAGNETIC BIKE 510B ORANGE BLACK|1;11:43|10510483 MOSQUITO SWATTER RECHRGEABLE W/ SOCKET|10;11:43|10598996 CHAIR WICKER BISTRO NATURA|8;11:44|10598997 TABLE WICKER BISTRO NATURA|4;13:15|10710634 STAND FAN 16 INCH 45W KRIS|2;13:16|257837 FAN 3 IN 1 BLK 16 INCH KRIS|2;13:17|10118071 PEDESTAL FAN VINTAGE 16 INC 50W RETRO|1;13:19|10343602 PEDESTAL FAN 16 INCH BLACK|1;13:20|10352643 STANDING MISTY FAN 75W SVELTA|1;13:22|10561651 STANDING MISTY FAN 75W BLACK|1;13:23|10561651 STANDING MISTY FAN 75W BLACK|1;13:24|10611271 STANDING MISTY FAN 75W DC W/ REMOTE|1;13:24|10209097 VACUUM CLEANER WET.DRY AND BLOW 800W 10L|4").split(";").map(function(s){var p=s.split("|");return{tgl:TGL,jam:p[0],pic:PIC,art:p[1].replace(/\s+/g," "),qty:+p[2]}});
 // KELUAR: [tanggal, article, qty, pembayaran, no receipt, nilai, customer, no HP]
-var KELUAR=[["09/12/2026","10606486 OVEN TOASTER 12L BLACK",1,"MPos","A384.30.261209.1",339800,"Elga","081313909192"],["09/12/2026","10616506 SHOPPING BAG AZKO L",1,"MPos","A384.30.261209.1",0,"Elga","081313909192"]],UPD="";
+var KELUAR=[["09/12/2026","10606486 OVEN TOASTER 12L BLACK",1,"MPos","A384.30.261209.1",339800,"Elga","081313909192","A384.30.261209.1"],["09/12/2026","10616506 SHOPPING BAG AZKO L",1,"MPos","A384.30.261209.1",0,"Elga","081313909192","A384.30.261209.1"],["11/12/2026","10703462 FOLDING CHAIR HIGH BACK KHAKI BS",1,"MPos","A384.2.261211.4",169900,"Miftah","+6282214806867","A384.2.261211.4"],["11/12/2026","10498308 BULB LED LUMI 5W YELLOW PAC 5",2,"Nota Manual","Menyusul",99900,"Yanti","082227115200","ROW1"],["11/12/2026","10690441 SPIN MOP SS WRINGER W/ WATER OUTLET",1,"MPos","A384.30.261211.1",279800,"Lela","085294969190","A384.30.261211.1"],["11/12/2026","10717936 STORAGE BOX W/CLIPS MIRA 52L GREEN",1,"MPos","A384.30.261211.1",0,"Lela","085294969190","A384.30.261211.1"]],UPD="";
 var $=function(i){return document.getElementById(i)};
 var rp=function(n){return Number(n).toLocaleString("id-ID")};
 var num=function(s){var d=String(s||"").replace(/[^0-9\-]/g,"");return d&&d!=="-"?parseInt(d,10):0};
 function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
-var list=[],tIn=0,tOut=0,tVal=0;
+var list=[],tIn=0,tOut=0,tVal=0,TX=[],TOP=[];
 function stat(o){return o.st<0?["ng","Negatif"]:o.st<=3?["lo","Menipis"]:["ok","Aman"]}
+var dk=function(s){var p=String(s).split("/");return p.length===3?p[2]+p[1]+p[0]:s};
+function fill(id,vals,lb){var e=$(id),cur=e.value;vals=Array.from(new Set(vals)).filter(Boolean);e.innerHTML='<option value="">'+lb+'</option>'+vals.map(function(v){return '<option>'+esc(v)+'</option>'}).join("");if(vals.indexOf(cur)>-1)e.value=cur}
 function build(){
 var items={};
 MASUK.forEach(function(m){var o=items[m.art]||(items[m.art]={art:m.art,in:0,out:0});o.in+=m.qty});
 KELUAR.forEach(function(k){var o=items[k[1]]||(items[k[1]]={art:k[1],in:0,out:0});o.out+=k[2]});
 list=Object.keys(items).map(function(k){var o=items[k];o.st=o.in-o.out;return o});
 tIn=list.reduce(function(a,o){return a+o.in},0);tOut=list.reduce(function(a,o){return a+o.out},0);tVal=KELUAR.reduce(function(a,k){return a+k[5]},0);
-$("kpi").innerHTML=[["Barang masuk (qty)",rp(tIn)],["Barang keluar (qty)",rp(tOut)],["Stok tersisa (qty)",rp(tIn-tOut)],["Nilai penjualan (Rp)",rp(tVal)],["Jumlah customer",new Set(KELUAR.map(function(k){return k[6]}).filter(Boolean)).size]].map(function(x){return '<div class="k"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join("");
+TX=[];var tm={},tc={};KELUAR.forEach(function(k){var t=tm[k[8]];if(!t){t=tm[k[8]]={tgl:k[0],cust:k[6],hp:k[7],pay:k[3],rc:k[4],val:0,qty:0,items:[],arts:[]};TX.push(t)}t.val=Math.max(t.val,k[5]);t.qty+=k[2];t.items.push(k[1]+" x"+k[2]);t.arts.push(k[1]);var s=k[8]+"|"+k[1];if(!tc[s]){tc[s]=1;tc[k[1]]=(tc[k[1]]||0)+1}});
+tVal=TX.reduce(function(a,t){return a+t.val},0);
+TOP=list.filter(function(o){return o.out>0}).map(function(o){return{art:o.art,out:o.out,tx:tc[o.art]||0,st:o.st}}).sort(function(a,b){return b.out-a.out||b.tx-a.tx||a.art.localeCompare(b.art)});
+var cs=new Set(TX.map(function(t){return t.hp||t.cust}).filter(Boolean));
+$("kpi").innerHTML=[["Barang masuk (qty)",rp(tIn)],["Barang keluar (qty)",rp(tOut)],["Stok tersisa (qty)",rp(tIn-tOut)],["Jumlah transaksi",rp(TX.length)],["Nilai penjualan (Rp)",rp(tVal)],["Jumlah customer",cs.size]].map(function(x){return '<div class="k"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join("");
 $("upd").textContent=list.length+" jenis barang. "+UPD;
-drawStok();drawMasuk();drawJual()}
+fill("fd",TX.map(function(t){return t.tgl}).sort(function(a,b){return dk(b)<dk(a)?-1:1}),"Semua tanggal");
+fill("fp",KELUAR.map(function(k){return k[1]}).sort(),"Semua produk");
+fill("fm",MASUK.map(function(m){return m.tgl}).sort(function(a,b){return dk(b)<dk(a)?-1:1}),"Semua tanggal");
+drawStok();drawMasuk();drawJual();drawTop()}
 function drawStok(){
 var q=$("q").value.toLowerCase(),f=$("flt").value,s=$("srt").value,mx=Math.max.apply(null,list.map(function(o){return o.in}).concat([1]));
 var r=list.filter(function(o){return o.art.toLowerCase().indexOf(q)>-1&&(!f||stat(o)[0]===f)});
 r.sort(function(a,b){return s==="stokd"?b.st-a.st:s==="stoka"?a.st-b.st:s==="keluar"?b.out-a.out:a.art.localeCompare(b.art,undefined,{numeric:true})});
 $("tb").innerHTML=r.length?r.map(function(o){var t=stat(o);return '<tr><td>'+esc(o.art)+'</td><td class="n">'+o.in+'</td><td class="n">'+o.out+'</td><td class="n"><b>'+o.st+'</b></td><td><div class="tr"><i style="width:'+Math.max(0,Math.round(o.st/mx*100))+'%"></i></div></td><td class="s '+t[0]+'">'+t[1]+'</td></tr>'}).join(""):'<tr><td colspan="6" class="emp">Tidak ada barang yang cocok.</td></tr>'}
-function drawMasuk(){var q=$("qm").value.toLowerCase();var r=MASUK.filter(function(m){return m.art.toLowerCase().indexOf(q)>-1});
+function drawMasuk(){var q=$("qm").value.toLowerCase();var fm=$("fm").value;var r=MASUK.filter(function(m){return m.art.toLowerCase().indexOf(q)>-1&&(!fm||m.tgl===fm)});
 $("tm").innerHTML=r.length?r.map(function(m){return '<tr><td>'+esc(m.tgl)+'</td><td>'+esc(m.jam)+'</td><td>'+esc(m.pic)+'</td><td>'+esc(m.art)+'</td><td class="n">'+m.qty+'</td></tr>'}).join(""):'<tr><td colspan="5" class="emp">Tidak ada data.</td></tr>'}
-function drawJual(){var q=$("qj").value.toLowerCase();var r=KELUAR.filter(function(k){return k.join(" ").toLowerCase().indexOf(q)>-1});
-$("tj").innerHTML=r.length?r.map(function(k){return '<tr><td>'+esc(k[0])+'</td><td>'+esc(k[6]||"-")+'</td><td>'+esc(k[7]||"-")+'</td><td>'+esc(k[1])+'</td><td class="n">'+k[2]+'</td><td>'+esc(k[3]||"-")+'</td><td>'+esc(k[4]||"-")+'</td><td class="n">'+rp(k[5])+'</td></tr>'}).join(""):'<tr><td colspan="8" class="emp">Belum ada transaksi barang keluar di sheet. Detail customer akan tampil di sini setelah ada data.</td></tr>';
-$("jn").textContent=KELUAR.length?KELUAR.length+" transaksi, total Rp "+rp(tVal):""}
+function drawJual(){var q=$("qj").value.toLowerCase();var fd=$("fd").value,fp=$("fp").value,so=$("so").value;var r=TX.filter(function(t){return [t.tgl,t.cust,t.hp,t.pay,t.rc,t.items.join(" ")].join(" ").toLowerCase().indexOf(q)>-1&&(!fd||t.tgl===fd)&&(!fp||t.arts.indexOf(fp)>-1)});
+r.sort(function(a,b){return so==="val"?b.val-a.val:so==="old"?(dk(a.tgl)<dk(b.tgl)?-1:1):(dk(a.tgl)<dk(b.tgl)?1:-1)});
+$("tj").innerHTML=r.length?r.map(function(t){return '<tr><td>'+esc(t.tgl)+'</td><td>'+esc(t.cust||"-")+'</td><td>'+esc(t.hp||"-")+'</td><td>'+t.items.map(esc).join("<br>")+'</td><td class="n">'+t.qty+'</td><td>'+esc(t.pay||"-")+'</td><td>'+esc(t.rc||"-")+'</td><td class="n">'+rp(t.val)+'</td></tr>'}).join(""):'<tr><td colspan="8" class="emp">Belum ada transaksi barang keluar di sheet.</td></tr>';
+$("jn").textContent=r.length+" transaksi dari total "+TX.length+" (acuan: no receipt, receipt sama dihitung 1 transaksi). Nilai yang tampil: Rp "+rp(r.reduce(function(a,t){return a+t.val},0))}
+function drawTop(){var mx=Math.max.apply(null,TOP.map(function(o){return o.out}).concat([1]));
+$("tt").innerHTML=TOP.length?TOP.map(function(o,i){return '<tr><td class="n">'+(i+1)+'</td><td>'+esc(o.art)+'</td><td class="n"><b>'+o.out+'</b></td><td class="n">'+o.tx+'</td><td class="n">'+o.st+'</td><td><div class="tr"><i style="width:'+Math.round(o.out/mx*100)+'%"></i></div></td></tr>'}).join(""):'<tr><td colspan="6" class="emp">Belum ada penjualan.</td></tr>'}
 function csv(t){var r=[],row=[],c="",q=false,i,ch;for(i=0;i<t.length;i++){ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===","){row.push(c);c=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;row.push(c);r.push(row);row=[];c=""}else c+=ch}
 if(c!==""||row.length){row.push(c);r.push(row)}return r}
+function viaMcp(){return(window.claude&&claude.use?claude.use("mcp"):Promise.resolve(null)).then(function(mcp){if(!mcp)throw new Error("konektor tidak tersedia");
+return mcp.callTool("Google Sheets","get_values",{spreadsheetId:SHEET_ID,range:"'"+SHEET_NAME+"'!A1:BZ1000"}).then(function(res){var p=res&&res.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(e){}}
+var v=p&&(p.values||(p.structuredContent&&p.structuredContent.values));if(!v)throw new Error("format data tidak dikenali");
+return v.map(function(r){return r.map(function(x){return x==null?"":String(x)})})})})}
+function viaCsv(url){return fetch(url).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}).then(function(t){if(t.trim().charAt(0)==="<")throw new Error("Sheet belum dibagikan");return csv(t)})}
+function getRows(url){return viaMcp().catch(function(){return viaCsv(url)})}
 function load(){
 var st=$("stat");st.textContent="Memuat data dari Google Sheets...";
 var url="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:csv&sheet="+encodeURIComponent(SHEET_NAME)+"&_="+Date.now();
-fetch(url).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}).then(function(t){
-if(t.trim().charAt(0)==="<")throw new Error("Sheet belum dibagikan");
-var all=csv(t),hd=all[0]||[],rows=all.slice(1),m=[],k=[],gc=[];
-hd.forEach(function(x,i){if(/^Article Barang \[/.test(x))gc.push([i,x.replace(/^Article Barang \[|\]$/g,"")])});
+getRows(url).then(function(all){var hd=all[0]||[],rows=all.slice(1),m=[],k=[],gc=[];
+hd.forEach(function(x,i){if(/^Article Barang \[/.test(x)&&x.length<130)gc.push([i,x.replace(/^Article Barang \[|\]$/g,"")])});
 var key=function(s){return String(s).replace(/\s/g,"").toUpperCase()},nm={};
 rows.forEach(function(r){var jn=(r[3]||"").toLowerCase();
 if(jn.indexOf("masuk")>-1&&r[4]&&num(r[5])){var a=r[4].replace(/\s+/g," ").trim();nm[key(a)]=a;m.push({tgl:r[1]||"",jam:((r[0]||"").split(" ")[1]||"").slice(0,5),pic:(r[2]||"").trim(),art:a,qty:num(r[5])})}});
-rows.forEach(function(r){var jn=(r[3]||"").toLowerCase();
-if(jn.indexOf("keluar")>-1){var first=true;gc.forEach(function(g){var q=num(r[g[0]]);if(!q)return;var a=nm[key(g[1])]||g[1].replace(/^(\d+)\s*/,"$1 ").replace(/\s+/g," ");
-k.push([r[1]||"",a,q,r[8]||"",r[9]||"",first?num(r[10]):0,(r[11]||"").trim(),r[12]||""]);first=false})}});
+rows.forEach(function(r,ri){var jn=(r[3]||"").toLowerCase();
+if(jn.indexOf("keluar")>-1){var first=true,rc=(r[9]||"").trim(),ky=(!rc||/menyusul|^-+$|belum/i.test(rc))?"ROW"+ri:rc.toUpperCase();gc.forEach(function(g){var q=num(r[g[0]]);if(!q)return;var a=nm[key(g[1])]||g[1].replace(/^(\d+)\s*/,"$1 ").replace(/\s+/g," ");
+k.push([r[1]||"",a,q,r[8]||"",r[9]||"",first?num(r[10]):0,(r[11]||"").trim(),r[12]||"",ky]);first=false})}});
 MASUK=m;KELUAR=k;var d=new Date();UPD="Terhubung ke Google Sheets, dimuat "+d.toLocaleDateString("id-ID")+" "+d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+".";
 st.textContent="";build()}).catch(function(e){
 UPD="Data tersimpan saat dashboard dibuat ("+TGL+").";
 st.textContent="Tidak bisa terhubung ke Google Sheets ("+e.message+"). Pastikan sheet dibagikan dengan akses \"Siapa saja yang memiliki link\" sebagai Pelihat. Menampilkan data tersimpan.";build()})}
 ["q","flt","srt"].forEach(function(i){$(i).addEventListener("input",drawStok)});
-$("qm").addEventListener("input",drawMasuk);$("qj").addEventListener("input",drawJual);
+$("qm").addEventListener("input",drawMasuk);$("fm").addEventListener("change",drawMasuk);["fd","fp","so"].forEach(function(i){$(i).addEventListener("change",drawJual)});$("qj").addEventListener("input",drawJual);
 $("rf").addEventListener("click",load);
 $("tabs").addEventListener("click",function(e){var t=e.target.dataset.t;if(!t)return;
-["stok","masuk","jual"].forEach(function(i){$(i).classList.toggle("hide",i!==t)});
+["stok","masuk","jual","top"].forEach(function(i){$(i).classList.toggle("hide",i!==t)});
 Array.prototype.forEach.call($("tabs").children,function(b){b.classList.toggle("on",b.dataset.t===t)})});
 build();load();setInterval(load,60000);
 </script>
