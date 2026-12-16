@@ -15,10 +15,13 @@ body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 Arial,Helvetic
 main{max-width:1100px;margin:0 auto;padding:16px}
 h1{font-size:20px;margin:0 0 2px;color:var(--ac)}
 .sub{color:var(--mu);margin:0 0 14px;font-size:12px}
-.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
-.k{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:12px}
-.k b{display:block;font-size:22px;margin-top:2px}
-.k span{color:var(--mu);font-size:12px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:16px 4px;padding:4px 0 16px;margin-bottom:12px;border-bottom:1px solid var(--ln)}
+.k{background:none;border:none;border-left:2px solid var(--ln);border-radius:0;padding:0 14px}
+.k.hl{border-left-color:var(--ac)}
+.k span{display:block;color:var(--mu);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+.k b{display:block;font-size:21px;font-weight:600;letter-spacing:-.01em;margin-top:3px}
+.k.hl b{color:var(--ac)}
+.k b+span{text-transform:none;letter-spacing:0;font-size:11px;margin-top:1px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .tabs button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:6px;padding:7px 10px}
 .tabs button{cursor:pointer}
@@ -81,11 +84,11 @@ tbody tr:nth-child(even){background:color-mix(in srgb,var(--ac) 7%,transparent)}
 </section>
 <section id="lap" class="hide">
 <div class="bar" style="align-items:center"><label>Tanggal laporan <input type="date" id="rd"></label><label>Salam <select id="ls"><option value="">Otomatis</option><option>pagi</option><option>siang</option><option>sore</option><option>malam</option></select></label><label>Untuk <input id="ln" value="Pak Siro" style="width:120px"></label></div>
-<div class="bar" style="align-items:center"><b>SBD (isi manual):</b><label>Proteksi <input type="number" min="0" id="s1" value="0" style="width:80px"></label><label>New Member <input type="number" min="0" id="s2" value="0" style="width:80px"></label><label>Traffic <input type="number" min="0" id="s3" value="0" style="width:80px"></label></div>
-<div class="bar" style="align-items:center"><b>MTD (isi manual):</b><label>Traffic <input type="number" min="0" id="m1" value="0" style="width:80px"></label><label>Proteksi <input type="number" min="0" id="m2" value="0" style="width:80px"></label><label>New Member <input type="number" min="0" id="m3" value="0" style="width:80px"></label></div>
+<div class="bar" style="align-items:center"><b>SBD (isi manual per tanggal):</b><label>Proteksi <input type="number" min="0" id="s1" value="0" style="width:80px"></label><label>New Member <input type="number" min="0" id="s2" value="0" style="width:80px"></label><label>Traffic <input type="number" min="0" id="s3" value="0" style="width:80px"></label></div>
+<div class="bar" style="display:none"><b>MTD (otomatis: patokan 15 Des + SBD harian):</b><label>Traffic <input type="number" min="0" id="m1" value="0" readonly style="width:80px;opacity:.85"></label><label>Proteksi <input type="number" min="0" id="m2" value="0" readonly style="width:80px;opacity:.85"></label><label>New Member <input type="number" min="0" id="m3" value="0" readonly style="width:80px;opacity:.85"></label></div>
 <textarea id="rt" readonly rows="23" style="width:100%;font:inherit;line-height:1.5;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:12px"></textarea>
 <div class="bar" style="margin-top:8px"><button id="cp" type="button" style="font:inherit;padding:8px 14px;border:1px solid var(--ac);border-radius:6px;background:var(--ac);color:var(--card);cursor:pointer">Salin laporan</button><span id="cm" class="sub" style="margin:0;align-self:center"></span></div>
-<p class="note">SBD = penjualan pada tanggal laporan, dibanding target Rp 1.000.000. MTD = akumulasi dari 9 Desember sampai tanggal laporan, dibanding target Rp 1.000.000 x jumlah hari. Transaksi dihitung per no receipt. Proteksi, New Member, dan Traffic diisi manual (awal 0). Tidak terpengaruh filter periode.</p>
+<p class="note">SBD = penjualan pada tanggal laporan, dibanding target Rp 1.000.000. MTD = akumulasi dari 9 Desember sampai tanggal laporan, dibanding target Rp 1.000.000 x jumlah hari. Transaksi dihitung per no receipt. Proteksi, New Member, dan Traffic SBD diisi manual per tanggal dan tersimpan di perangkat ini; angka MTD Traffic, Proteksi, dan New Member memakai patokan per 15 Desember 2026 (Traffic 94, Proteksi 1, New Member 18) lalu otomatis ditambah SBD tanggal 16 Desember dan seterusnya. Tidak terpengaruh filter periode.</p>
 </section>
 <section id="kd" class="hide">
 <div class="box"><table><thead><tr><th>Tanggal</th><th>Hari</th><th class="n">Stock awal hari itu</th><th class="n">Barang keluar (qty)</th><th class="n">Jumlah article keluar</th><th class="n">Sisa stock</th><th>Rincian barang keluar</th></tr></thead><tbody id="kb"></tbody></table></div>
@@ -124,7 +127,7 @@ tVal=TX.reduce(function(a,t){return a+t.val},0);
 TOP=list.filter(function(o){return oc[o.art]>0}).map(function(o){return{art:o.art,out:oc[o.art],tx:tc[o.art]||0,st:o.st}}).sort(function(a,b){return b.out-a.out||b.tx-a.tx||a.art.localeCompare(b.art)});
 var cs=new Set(TX.map(function(t){return t.hp||t.cust}).filter(Boolean));
 var bn={};list.forEach(function(o){var n=(o.art.match(/^\d+/)||[o.art])[0],b=bn[n]||(bn[n]={i:0,o:0});b.i+=o.in;b.o+=o.out});var nI=0,nO=0,nS=0;Object.keys(bn).forEach(function(n){var b=bn[n];if(b.i>0)nI++;if(b.o>0)nO++;if(b.i-b.o>0)nS++});
-var TT=tgtTot();$("kpi").innerHTML=[["Stock Barang awal (qty)",rp(tIn),nI+" article"],["Total barang keluar (qty)",rp(tOut),nO+" article"],["Sisa stock (qty)",rp(tStok),nS+" article masih ada stok"],["Target ("+TT.n+" hari)",rp(TT.tt)],["Total transaksi",rp(TX.length)],["Total pencapaian sales",rp(TT.v)],["Persentase",TT.p+"%"]].map(function(x){return '<div class="k"><span>'+x[0]+'</span><b>'+x[1]+'</b>'+(x[2]?'<span>'+x[2]+'</span>':'')+'</div>'}).join("");
+var TT=tgtTot();$("kpi").innerHTML=[["Stock Barang awal (qty)",rp(tIn),nI+" article"],["Total barang keluar (qty)",rp(tOut),nO+" article"],["Sisa stock (qty)",rp(tStok),nS+" article masih ada stok"],["Target ("+TT.n+" hari)",rp(TT.tt)],["Total transaksi",rp(TX.length)],["Total pencapaian sales",rp(TT.v)],["Persentase",TT.p+"%"]].map(function(x){return '<div class="k'+(x[0]==="Persentase"?" hl":"")+'"><span>'+x[0]+'</span><b>'+x[1]+'</b>'+(x[2]?'<span>'+x[2]+'</span>':'')+'</div>'}).join("");
 $("upd").textContent=list.length+" jenis barang. "+UPD+rngTxt();
 fill("fp",KELUAR.map(function(k){return k[1]}).sort(),"Semua produk");
 drawStok();drawJual();fill("pm",MASUK.map(function(m){return m.pic}).sort(),"Semua PIC");drawMasuk();drawTop();drawDaily();drawKD();drawLap()}
@@ -146,11 +149,17 @@ var r=MASUK.filter(function(m){return(m.art+" "+m.pic).toLowerCase().indexOf(q)>
 $("tm").innerHTML=r.length?r.map(function(m){return '<tr><td>'+esc(m.tgl)+'</td><td>'+esc(m.jam)+'</td><td><b>'+esc(m.pic||"-")+'</b></td><td>'+esc(m.art)+'</td><td class="n">'+m.qty+'</td></tr>'}).join(""):'<tr><td colspan="5" class="emp">Tidak ada data.</td></tr>';
 $("mn").textContent=r.length+" input, total qty "+rp(r.reduce(function(a,m){return a+m.qty},0))+". Data ini tidak terpengaruh filter tanggal."}
 var BLN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"],HR=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+var SS={};try{SS=JSON.parse(localStorage.getItem("bazar_sbd")||"{}")||{}}catch(e){SS={}}
+function saveDay(){var k=$("rd").value;if(!k)return;SS[k]=[nv("s1"),nv("s2"),nv("s3")];try{localStorage.setItem("bazar_sbd",JSON.stringify(SS))}catch(e){}}
+function loadDay(){var v=SS[$("rd").value]||[0,0,0];$("s1").value=v[0];$("s2").value=v[1];$("s3").value=v[2]}
 function nv(i){return Math.max(0,parseInt($(i).value,10)||0)}
-function drawLap(){var e=$("rd");if(!e.value){var n=new Date();e.value=n.getFullYear()+"-"+("0"+(n.getMonth()+1)).slice(-2)+"-"+("0"+n.getDate()).slice(-2)}
+function drawLap(){var e=$("rd");if(!e.value){var n=new Date();e.value=n.getFullYear()+"-"+("0"+(n.getMonth()+1)).slice(-2)+"-"+("0"+n.getDate()).slice(-2);loadDay()}
 var p=e.value.split("-"),Y=+p[0],M=+p[1],D=+p[2],key=Y*10000+M*100+D,a=T_TAHUN*10000+T_BULAN*100+T_MULAI,b=T_TAHUN*10000+T_BULAN*100+T_AKHIR,pad=function(x){return(x<10?"0":"")+x};
 var sv=0,sc=0,mv=0,mc=0;TXA.forEach(function(t){var k=+dk(t.tgl);if(k===key){sv+=t.val;sc++}if(k>=a&&k<=Math.min(key,b)){mv+=t.val;mc++}});
 var days=key<a?0:(Math.min(key,b)-a+1),mt=days*TARGET_HARI,pf=function(v,t){return t?(Math.round(v/t*1000)/10).toFixed(1):"0.0"};
+var k0=T_TAHUN+"-"+pad(T_BULAN)+"-"+pad(T_MULAI),k1=T_TAHUN+"-"+pad(T_BULAN)+"-"+pad(T_AKHIR),ke=e.value<k1?e.value:k1,sp=0,sn=0,st=0;
+var BT="2026-12-15",bs=ke>=BT;if(bs){st=94;sp=1;sn=18}
+Object.keys(SS).forEach(function(d){if((bs?d>BT:d>=k0)&&d<=ke){sp+=SS[d][0]||0;sn+=SS[d][1]||0;st+=SS[d][2]||0}});$("m1").value=st;$("m2").value=sp;$("m3").value=sn;
 var hr=new Date().getHours(),sl=$("ls").value||(hr<11?"pagi":hr<15?"siang":hr<18?"sore":"malam"),dt=new Date(Y,M-1,D);
 $("rt").value="Selamat "+sl+" "+($("ln").value||"Pak")+",\nBerikut report sales \"Bazar Mayasari\"\n\n"+HR[dt.getDay()]+", "+D+" "+BLN[M-1]+" "+Y+"\nSBD\nValue ("+rp(sv)+" / "+pf(sv,TARGET_HARI)+"%)\nTransaksi "+sc+"\nProteksi "+nv("s1")+"\nNew Member "+nv("s2")+"\nTraffic "+nv("s3")+"\n\nMTD\nValue ("+rp(mv)+" / "+pf(mv,mt)+"%)\nTrx "+mc+"\nTraffic "+nv("m1")+"\nProteksi "+nv("m2")+"\nNew Member "+nv("m3")+"\n\nTerimakasih"}
 function copyLap(){var t=$("rt"),m=$("cm"),ok=function(){m.textContent="Tersalin, tinggal tempel."},no=function(){t.select();try{document.execCommand("copy")?ok():m.textContent="Blok teks lalu salin manual."}catch(e){m.textContent="Blok teks lalu salin manual."}};
@@ -196,7 +205,9 @@ st.textContent="";build()}).catch(function(e){
 UPD="🔴 TIDAK TERHUBUNG, ini data cadangan lama ("+TGL+"), bukan data sheet terbaru.";
 st.textContent="Tidak bisa terhubung ke Google Sheets ("+e.message+"). Pastikan sheet dibagikan dengan akses \"Siapa saja yang memiliki link\" sebagai Pelihat. Menampilkan data tersimpan.";build()})}
 ["q","flt","srt"].forEach(function(i){$(i).addEventListener("input",drawStok)});
-$("qm").addEventListener("input",drawMasuk);["rd","ls","ln","s1","s2","s3","m1","m2","m3"].forEach(function(i){$(i).addEventListener("input",drawLap);$(i).addEventListener("change",drawLap)});$("cp").addEventListener("click",copyLap);$("pm").addEventListener("change",drawMasuk);["d1","d2"].forEach(function(i){$(i).addEventListener("input",build);$(i).addEventListener("change",build)});$("rst").addEventListener("click",function(){$("d1").value="";$("d2").value="";build()});["fp","so"].forEach(function(i){$(i).addEventListener("change",drawJual)});$("qj").addEventListener("input",drawJual);
+$("qm").addEventListener("input",drawMasuk);["ls","ln"].forEach(function(i){$(i).addEventListener("input",drawLap);$(i).addEventListener("change",drawLap)});
+["s1","s2","s3"].forEach(function(i){$(i).addEventListener("input",function(){saveDay();drawLap()})});
+["input","change"].forEach(function(ev){$("rd").addEventListener(ev,function(){loadDay();drawLap()})});$("cp").addEventListener("click",copyLap);$("pm").addEventListener("change",drawMasuk);["d1","d2"].forEach(function(i){$(i).addEventListener("input",build);$(i).addEventListener("change",build)});$("rst").addEventListener("click",function(){$("d1").value="";$("d2").value="";build()});["fp","so"].forEach(function(i){$(i).addEventListener("change",drawJual)});$("qj").addEventListener("input",drawJual);
 $("rf").addEventListener("click",load);
 $("tabs").addEventListener("click",function(e){var t=e.target.dataset.t;if(!t)return;
 ["stok","jual","top","masuk","daily","kd","lap"].forEach(function(i){$(i).classList.toggle("hide",i!==t)});
