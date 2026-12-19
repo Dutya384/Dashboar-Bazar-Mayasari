@@ -42,6 +42,7 @@ tbody tr:nth-child(even){background:color-mix(in srgb,var(--ac) 7%,transparent)}
 .hide{display:none}
 tfoot td{font-weight:bold;background:color-mix(in srgb,var(--ac) 12%,transparent);border-bottom:none}
 #rk input{width:72px;text-align:right}
+button:disabled{opacity:.45;cursor:not-allowed!important}
 </style>
 </head>
 <body>
@@ -156,7 +157,7 @@ var BLN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","Sep
 var SS={};try{SS=JSON.parse(localStorage.getItem("bazar_sbd")||"{}")||{}}catch(e){SS={}}
 function saveDay(){var k=$("rd").value;if(!k)return;SS[k]=[nv("s1"),nv("s2"),nv("s3")];try{localStorage.setItem("bazar_sbd",JSON.stringify(SS))}catch(e){}}
 var editing=false;
-function lockUI(){var d=$("rd").value,lock=!!SS[d]&&!editing;["s1","s2","s3"].forEach(function(i){$(i).disabled=lock});$("sv").disabled=lock;$("ed").disabled=!lock;$("ss").textContent=lock?"Tersimpan":(SS[d]?"Mode edit":"Belum disimpan")}
+function lockUI(){var d=$("rd").value,lock=!!SS[d]&&!editing;["s1","s2","s3"].forEach(function(i){$(i).disabled=lock});$("sv").disabled=lock;$("ed").disabled=!lock;$("cp").disabled=!lock;$("cm").textContent=lock?"":"Klik Simpan dulu sebelum menyalin laporan.";$("ss").textContent=lock?"Tersimpan":(SS[d]?"Mode edit":"Belum disimpan")}
 function loadDay(){editing=false;var v=SS[$("rd").value]||[0,0,0];$("s1").value=v[0]||0;$("s2").value=v[1]||0;$("s3").value=v[2]||0;lockUI()}
 function nv(i){return Math.max(0,parseInt($(i).value,10)||0)}
 function drawLap(skip){var e=$("rd");if(!e.value){var n=new Date();e.value=n.getFullYear()+"-"+("0"+(n.getMonth()+1)).slice(-2)+"-"+("0"+n.getDate()).slice(-2);loadDay()}
@@ -178,7 +179,7 @@ TXA.forEach(function(t){if(t.tgl===lb){v+=t.val;c++}});
 var inp=function(i){return '<td class="n"><input type="number" min="0" data-d="'+ds+'" data-i="'+i+'" value="'+(x[i]||0)+'"></td>'};
 rows.push('<tr><td>'+lb+'</td><td class="n">'+rp(v)+'</td><td class="n">'+c+'</td>'+inp(0)+inp(1)+inp(2)+'</tr>')}
 $("rk").innerHTML=rows.join("")}
-function copyLap(){var t=$("rt"),m=$("cm"),ok=function(){m.textContent="Tersalin, tinggal tempel."},no=function(){t.select();try{document.execCommand("copy")?ok():m.textContent="Blok teks lalu salin manual."}catch(e){m.textContent="Blok teks lalu salin manual."}};
+function copyLap(){if($("cp").disabled)return;var t=$("rt"),m=$("cm"),ok=function(){m.textContent="Tersalin, tinggal tempel."},no=function(){t.select();try{document.execCommand("copy")?ok():m.textContent="Blok teks lalu salin manual."}catch(e){m.textContent="Blok teks lalu salin manual."}};
 if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(ok,no);else no()}
 function drawKD(){var pad=function(x){return(x<10?"0":"")+x},ds={},tot=0;
 for(var d=T_MULAI;d<=T_AKHIR;d++)ds[pad(d)+"/"+pad(T_BULAN)+"/"+T_TAHUN]=1;KELUAR.forEach(function(k){ds[k[0]]=1});
