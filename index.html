@@ -43,6 +43,7 @@ tbody tr:nth-child(even){background:color-mix(in srgb,var(--ac) 7%,transparent)}
 tfoot td{font-weight:bold;background:color-mix(in srgb,var(--ac) 12%,transparent);border-bottom:none}
 #rk input{width:72px;text-align:right}
 button:disabled{opacity:.45;cursor:not-allowed!important}
+#to input{width:90px;text-align:right}
 </style>
 </head>
 <body>
@@ -53,6 +54,7 @@ button:disabled{opacity:.45;cursor:not-allowed!important}
 <div class="kpi" id="kpi"></div>
 <div class="tabs" id="tabs">
 <button data-t="stok" class="on">Stok per barang</button>
+<button data-t="op">Stock Opname</button>
 <button data-t="jual">Penjualan &amp; customer</button>
 <button data-t="top">Produk terlaris</button>
 <button data-t="masuk">Data barang masuk</button>
@@ -99,6 +101,12 @@ button:disabled{opacity:.45;cursor:not-allowed!important}
 <div class="box"><table><thead><tr><th>Tanggal</th><th>Hari</th><th class="n">Stock awal hari itu</th><th class="n">Barang keluar (qty)</th><th class="n">Jumlah article keluar</th><th class="n">Sisa stock</th><th>Rincian barang keluar</th></tr></thead><tbody id="kb"></tbody></table></div>
 <p class="note" id="kn"></p>
 </section>
+<section id="op" class="hide">
+<div class="kpi" id="ok2"></div>
+<div class="bar"><input id="qo" type="search" placeholder="Cari nama atau nomor article"><select id="fo"><option value="">Semua</option><option value="belum">Belum dihitung</option><option value="selisih">Ada selisih</option><option value="sesuai">Sesuai</option></select><button id="co" type="button" style="font:inherit;padding:7px 12px;border:1px solid var(--ln);border-radius:6px;background:var(--card);color:var(--tx);cursor:pointer">Salin hasil selisih</button><button id="ro" type="button" style="font:inherit;padding:7px 12px;border:1px solid var(--ln);border-radius:6px;background:var(--card);color:var(--tx);cursor:pointer">Reset hitungan</button><span id="om" class="sub" style="margin:0;align-self:center"></span></div>
+<div class="box"><table><thead><tr><th>Article Barang</th><th class="n">Stok sistem</th><th class="n">Stok fisik (hitung)</th><th class="n">Selisih</th><th>Status</th></tr></thead><tbody id="to"></tbody></table></div>
+<p class="note">Stok sistem = total masuk - total keluar (termasuk take out). Isi stok fisik hasil hitung di bazar; selisih dan status langsung terhitung. Barang dengan nomor artikel sama digabung satu baris. Hitungan tersimpan di browser perangkat ini.</p>
+</section>
 <p class="note">Data dibaca langsung dari Google Sheets "Form Responses 1" dan diperbarui otomatis tiap 1 menit.</p>
 </main>
 <script>
@@ -133,9 +141,9 @@ TOP=list.filter(function(o){return oc[o.art]>0}).map(function(o){return{art:o.ar
 var cs=new Set(TX.map(function(t){return t.hp||t.cust}).filter(Boolean));
 var bn={};list.forEach(function(o){var n=(o.art.match(/^\d+/)||[o.art])[0],b=bn[n]||(bn[n]={i:0,o:0});b.i+=o.in;b.o+=o.out});var nI=0,nO=0,nS=0;Object.keys(bn).forEach(function(n){var b=bn[n];if(b.i>0)nI++;if(b.o>0)nO++;if(b.i-b.o>0)nS++});
 var TT=tgtTot(),toQ=KELUAR.reduce(function(a,k){return a+(k[9]?k[2]:0)},0);$("kpi").innerHTML=[["Stock Barang awal (qty)",rp(tIn)],["Total barang keluar (qty)",rp(tOut),toQ?"termasuk take out "+toQ+" (bukan transaksi)":""],["Sisa stock (qty)",rp(tStok)],["Target ("+TT.n+" hari)",rp(TT.tt)],["Total transaksi",rp(TX.length)],["Total pencapaian sales",rp(TT.v)],["Persentase",TT.p+"%"]].map(function(x){return '<div class="k'+(x[0]==="Persentase"?" hl":"")+'"><span>'+x[0]+'</span><b>'+x[1]+'</b>'+(x[2]?'<span>'+x[2]+'</span>':'')+'</div>'}).join("");
-$("upd").textContent=list.length+" jenis barang. "+UPD+rngTxt();
+$("upd").textContent=list.length+" jenis barang. "+UPD+rngTxt()+" [versi take-out]";
 fill("fp",KELUAR.map(function(k){return k[1]}).sort(),"Semua produk");
-drawStok();drawJual();fill("pm",MASUK.map(function(m){return m.pic}).sort(),"Semua PIC");drawMasuk();drawTop();drawDaily();drawKD();drawLap()}
+drawStok();drawJual();fill("pm",MASUK.map(function(m){return m.pic}).sort(),"Semua PIC");drawMasuk();drawTop();drawDaily();drawKD();drawLap();drawOp()}
 function drawStok(){
 var q=$("q").value.toLowerCase(),f=$("flt").value,s=$("srt").value,mx=Math.max.apply(null,list.map(function(o){return o.in}).concat([1]));
 var r=list.filter(function(o){return o.art.toLowerCase().indexOf(q)>-1&&(!f||stat(o)[0]===f)});
@@ -189,6 +197,19 @@ if(inR(lb)){var p=lb.split("/");rows.push('<tr><td>'+lb+'</td><td>'+new Date(+p[
 aw=st});
 $("kb").innerHTML=rows.join("")||'<tr><td colspan="7" class="emp">Tidak ada tanggal pada periode yang dipilih.</td></tr>';
 $("kn").textContent="Total barang keluar pada periode: "+tot+" qty. Stock awal hari pertama = total barang masuk ("+rp(tIn)+"), sisa stock hari terakhir = "+rp(aw)+"."}
+var OPS={};try{OPS=JSON.parse(localStorage.getItem("bazar_opname")||"{}")||{}}catch(e){OPS={}}
+function opSave(){try{localStorage.setItem("bazar_opname",JSON.stringify(OPS))}catch(e){}}
+function opG(){var g={};list.forEach(function(o){var n=(o.art.match(/^\d+/)||[o.art])[0],x=g[n]||(g[n]={n:n,name:o.art,in:0,st:0,mx:0});if(o.in>x.mx){x.name=o.art;x.mx=o.in}x.in+=o.in;x.st+=o.st});return Object.keys(g).map(function(k){return g[k]}).filter(function(x){return x.in>0||x.st!==0}).sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true})})}
+function opSt(x){var v=OPS[x.n];if(v===undefined)return["","Belum dihitung",null];var d=v-x.st;return d===0?["ok","Sesuai",0]:d>0?["lo","Lebih",d]:["ng","Kurang",d]}
+function opSum(G){var c=0,s=0,m=0,ts=0,tf=0;G.forEach(function(x){var t=opSt(x);if(t[2]!==null){c++;ts+=x.st;tf+=OPS[x.n];if(t[2]===0)s++;else m++}});
+$("ok2").innerHTML=[["Jumlah article",G.length],["Sudah dihitung",c],["Belum dihitung",G.length-c],["Sesuai",s],["Ada selisih",m],["Stok sistem (yang dihitung)",rp(ts)],["Stok fisik",rp(tf)],["Kelengkapan",(G.length?Math.round(c/G.length*1000)/10:0)+"%"]].map(function(x){return '<div class="k'+(x[0]==="Kelengkapan"?" hl":"")+'"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join("")}
+function drawOp(){var G=opG();opSum(G);var ae=document.activeElement;if(ae&&ae.dataset&&ae.dataset.n)return;
+var q=$("qo").value.toLowerCase(),f=$("fo").value;
+var r=G.filter(function(x){var t=opSt(x);return x.name.toLowerCase().indexOf(q)>-1&&(!f||(f==="belum"?t[2]===null:f==="selisih"?(t[2]!==null&&t[2]!==0):f==="sesuai"?t[2]===0:true))});
+$("to").innerHTML=r.length?r.map(function(x){var t=opSt(x),v=OPS[x.n];return '<tr><td>'+esc(x.name)+'</td><td class="n">'+x.st+'</td><td class="n"><input type="number" min="0" data-n="'+esc(x.n)+'" value="'+(v===undefined?"":v)+'"></td><td class="n">'+(t[2]===null?"-":(t[2]>0?"+":"")+t[2])+'</td><td class="s '+t[0]+'">'+t[1]+'</td></tr>'}).join(""):'<tr><td colspan="5" class="emp">Tidak ada barang yang cocok.</td></tr>'}
+function opCopy(){var G=opG(),L=["Hasil Stock Opname Bazar Mayasari"];G.forEach(function(x){var t=opSt(x);if(t[2]!==null&&t[2]!==0)L.push(x.name+": sistem "+x.st+", fisik "+OPS[x.n]+", selisih "+(t[2]>0?"+":"")+t[2])});if(L.length===1)L.push("Tidak ada selisih pada barang yang sudah dihitung.");
+var tx=L.join("\n"),m=$("om"),ta=document.createElement("textarea");ta.value=tx;document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}document.body.removeChild(ta);
+if(!ok&&navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(tx).then(function(){m.textContent="Tersalin."},function(){m.textContent="Gagal menyalin."});return}m.textContent=ok?"Tersalin.":"Gagal menyalin."}
 function drawJual(){var q=$("qj").value.toLowerCase();var fp=$("fp").value,so=$("so").value;var r=TX.filter(function(t){return [t.tgl,t.cust,t.hp,t.pay,t.rc,t.items.join(" ")].join(" ").toLowerCase().indexOf(q)>-1&&inR(t.tgl)&&(!fp||t.arts.indexOf(fp)>-1)});
 r.sort(function(a,b){return so==="val"?b.val-a.val:so==="old"?(dk(a.tgl)<dk(b.tgl)?-1:1):(dk(a.tgl)<dk(b.tgl)?1:-1)});
 $("tj").innerHTML=r.length?r.map(function(t){return '<tr><td>'+esc(t.tgl)+'</td><td>'+esc(t.cust||"-")+'</td><td>'+esc(t.hp||"-")+'</td><td>'+t.items.map(esc).join("<br>")+'</td><td class="n">'+t.qty+'</td><td>'+esc(t.pay||"-")+'</td><td>'+esc(t.rc||"-")+'</td><td class="n">'+rp(t.val)+'</td></tr>'}).join(""):'<tr><td colspan="8" class="emp">Belum ada transaksi barang keluar di sheet.</td></tr>';
@@ -216,20 +237,23 @@ rows.forEach(function(r){var jn=(r[3]||"").toLowerCase();
 if(jn.indexOf("masuk")>-1&&r[4]&&num(r[5])){var a=r[4].replace(/\s+/g," ").trim();nm[key(a)]=a;m.push({tgl:r[1]||"",jam:((r[0]||"").split(" ")[1]||"").slice(0,5),pic:(r[2]||"").trim(),art:a,qty:num(r[5])})}});
 rows.forEach(function(r,ri){var jn=(r[3]||"").toLowerCase();
 if(jn.indexOf("keluar")>-1){var first=true,rc=(r[9]||"").trim(),ky=(!rc||/menyusul|^-+$|belum/i.test(rc))?"ROW"+ri:rc.toUpperCase();gc.forEach(function(g){var q=num(r[g[0]]);if(!q)return;var a=nm[key(g[1])]||g[1].replace(/^(\d+)\s*/,"$1 ").replace(/\s+/g," ");
-k.push([r[1]||"",a,q,r[8]||"",r[9]||"",first?num(r[10]):0,(r[11]||"").trim(),r[12]||"",ky,/take\s*out/i.test(r[8]||"")]);first=false})}});
+k.push([r[1]||"",a,q,r[8]||"",r[9]||"",first?num(r[10]):0,(r[11]||"").trim(),r[12]||"",ky,/take[\s-]*out/i.test([r[8],r[9],r[10],r[11],r[12]].join(" "))]);first=false})}});
 MASUK=m;KELUAR=k;var d=new Date();UPD="🟢 TERHUBUNG ke Google Sheets, dimuat "+d.toLocaleDateString("id-ID")+" "+d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+".";
 st.textContent="";build()}).catch(function(e){
 UPD="🔴 TIDAK TERHUBUNG, ini data cadangan lama ("+TGL+"), bukan data sheet terbaru.";
 st.textContent="Tidak bisa terhubung ke Google Sheets ("+e.message+"). Pastikan sheet dibagikan dengan akses \"Siapa saja yang memiliki link\" sebagai Pelihat. Menampilkan data tersimpan.";build()})}
 ["q","flt","srt"].forEach(function(i){$(i).addEventListener("input",drawStok)});
-$("qm").addEventListener("input",drawMasuk);["ls","ln"].forEach(function(i){$(i).addEventListener("input",drawLap);$(i).addEventListener("change",drawLap)});
+$("qm").addEventListener("input",drawMasuk);$("qo").addEventListener("input",drawOp);$("fo").addEventListener("change",drawOp);$("co").addEventListener("click",opCopy);
+var rc2=false;$("ro").addEventListener("click",function(){if(!rc2){rc2=true;$("ro").textContent="Klik lagi untuk hapus semua hitungan";setTimeout(function(){rc2=false;$("ro").textContent="Reset hitungan"},4000);return}rc2=false;OPS={};opSave();$("ro").textContent="Reset hitungan";drawOp()});
+$("to").addEventListener("input",function(ev){var t=ev.target,n=t.dataset&&t.dataset.n;if(!n)return;if(t.value==="")delete OPS[n];else OPS[n]=Math.max(0,parseInt(t.value,10)||0);opSave();
+var G=opG(),x=G.filter(function(g){return g.n===n})[0],tr=t.closest("tr");if(x&&tr){var s=opSt(x);tr.cells[3].textContent=s[2]===null?"-":(s[2]>0?"+":"")+s[2];tr.cells[4].textContent=s[1];tr.cells[4].className="s "+s[0]}opSum(G)});["ls","ln"].forEach(function(i){$(i).addEventListener("input",drawLap);$(i).addEventListener("change",drawLap)});
 $("sv").addEventListener("click",function(){saveDay();editing=false;lockUI();drawLap(true)});
 $("ed").addEventListener("click",function(){editing=true;lockUI()});
 ["input","change"].forEach(function(ev){$("rd").addEventListener(ev,function(){loadDay();drawLap()})});$("cp").addEventListener("click",copyLap);
 $("rk").addEventListener("input",function(ev){var t=ev.target;if(!t.dataset||!t.dataset.d)return;var d=t.dataset.d;SS[d]=SS[d]||[0,0,0];SS[d][+t.dataset.i]=Math.max(0,parseInt(t.value,10)||0);try{localStorage.setItem("bazar_sbd",JSON.stringify(SS))}catch(e){}drawLap(true)});$("pm").addEventListener("change",drawMasuk);["d1","d2"].forEach(function(i){$(i).addEventListener("input",build);$(i).addEventListener("change",build)});$("rst").addEventListener("click",function(){$("d1").value="";$("d2").value="";build()});["fp","so"].forEach(function(i){$(i).addEventListener("change",drawJual)});$("qj").addEventListener("input",drawJual);
 $("rf").addEventListener("click",load);
 $("tabs").addEventListener("click",function(e){var t=e.target.dataset.t;if(!t)return;
-["stok","jual","top","masuk","daily","kd","lap"].forEach(function(i){$(i).classList.toggle("hide",i!==t)});
+["stok","op","jual","top","masuk","daily","kd","lap"].forEach(function(i){$(i).classList.toggle("hide",i!==t)});
 Array.prototype.forEach.call($("tabs").children,function(b){b.classList.toggle("on",b.dataset.t===t)})});
 build();load();setInterval(load,60000);
 </script>
